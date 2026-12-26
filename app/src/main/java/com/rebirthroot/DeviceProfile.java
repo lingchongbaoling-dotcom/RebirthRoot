@@ -1,75 +1,86 @@
 package com.rebirthroot;
 
 import android.os.Build;
-
 import java.util.Locale;
 
 /**
  * Exact device/kernel profiles. A rooted engine is only allowed when both the
- * device codename and the kernel release select a profile whose exploit is
+ * device codename and kernel release select a profile whose exploit is
  * enabled for this app build.
  */
 final class DeviceProfile {
     static final String PONG_KERNEL =
-            "5.10.252-android12-9-00029-g6315c5776365-ab15925896";
+            "5.10.209-android12-9-00028-g311c5c219885-ab11932596";
     static final String TETRIS_KERNEL =
-            "6.1.162-android14-11-g65896c4edca1-ab15242664";
+            "6.1.115-android14-11-g633e4ea1ae11-ab12529694";
+    static final String NEO10_KERNEL =
+            "6.6.127-android15-8-g9219fdbf541a-ab16467006-4k";
 
     static final DeviceProfile PONG = new DeviceProfile(
-            "pong-b41-261014-1615",
-            "Nothing Phone 2 — Pong",
+            "pong-641-202410-1615",
+            "Nothing Phone 2 \"Pong\"",
             "Pong",
-            "B4.1-261014-1615",
+            "5.10.209-1615",
             PONG_KERNEL,
             "pwn_stage",
             "pwn_stage_143466",
             true);
 
     static final DeviceProfile TETRIS = new DeviceProfile(
-            "tetris-b41-261028-1606-ind",
-            "CMF Phone 1 — Tetris",
+            "tetris-202412-1606",
+            "CMF Phone 1 \"Tetris\"",
             "Tetris",
-            "B4.1-261028-1606",
+            "6.1.115-1606",
             TETRIS_KERNEL,
-            "profiles/tetris-b41-261028-1606/pwn_stage",
+            "profiles/tetris-kal-202412-1606/pwn_stage",
             null,
             false);
+
+    static final DeviceProfile NEO10 = new DeviceProfile(
+            "iqoo-neo10-6.6.127",
+            "iQOO Neo 10 \"I2405\"",
+            "I2405",
+            "6.6.127-16467006",
+            NEO10_KERNEL,
+            "pwn_stage",
+            null,
+            true);
 
     final String id;
     final String label;
     final String codename;
-    final String expectedBuild;
     final String kernelRelease;
+    final String expectedBuild;
     final String exploitAsset;
     final String exploitAsset143466;
     final boolean exploitEnabled;
 
-    private DeviceProfile(String id, String label, String codename, String expectedBuild,
-                          String kernelRelease, String exploitAsset,
-                          String exploitAsset143466, boolean exploitEnabled) {
+    private DeviceProfile(String id, String label, String codename, String kernelRelease,
+            String expectedBuild, String exploitAsset,
+            String exploitAsset143466, boolean exploitEnabled) {
         this.id = id;
         this.label = label;
         this.codename = codename;
-        this.expectedBuild = expectedBuild;
         this.kernelRelease = kernelRelease;
+        this.expectedBuild = expectedBuild;
         this.exploitAsset = exploitAsset;
         this.exploitAsset143466 = exploitAsset143466;
         this.exploitEnabled = exploitEnabled;
     }
 
-    /** Returns null when this device/kernel has no known profile. */
     static DeviceProfile current() {
-        String kernel = System.getProperty("os.version", "");
+        String kernel = lower(System.getProperty("os.version"));
+        if (NEO10_KERNEL.equals(kernel) && matchesDevice("I2405")) return NEO10;
         if (PONG_KERNEL.equals(kernel) && matchesDevice("Pong")) return PONG;
         if (TETRIS_KERNEL.equals(kernel) && matchesDevice("Tetris")) return TETRIS;
         return null;
     }
 
     private static boolean matchesDevice(String codename) {
-        String wanted = codename.toLowerCase(Locale.ROOT);
+        String wanted = lower(codename);
         String device = lower(Build.DEVICE);
         String product = lower(Build.PRODUCT);
-        return device.equals(wanted)
+        return wanted.equals(device) || wanted.equals(product)
                 || device.startsWith(wanted)
                 || product.startsWith(wanted);
     }
@@ -78,15 +89,14 @@ final class DeviceProfile {
         return value == null ? "" : value.toLowerCase(Locale.ROOT);
     }
 
-    /** True only when a compiled exploit is both bundled and enabled for this build. */
     boolean hasExploitProfile() {
         return exploitEnabled && exploitAsset != null && !exploitAsset.isEmpty();
     }
 
-    /** Asset for a specific exploit method, or null when this profile cannot run it. */
     String exploitAssetForMethod(String methodId) {
-        if (RootMethod.CVE_2026_143466.id.equals(methodId))
+        if (RootMethod.CVE_2026_143466.id.equals(methodId)) {
             return exploitAsset143466;
+        }
         return exploitAsset;
     }
 
