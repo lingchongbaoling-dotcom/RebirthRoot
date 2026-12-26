@@ -43,7 +43,8 @@ final class DeviceProfile {
             "6.6.127-16467006",
             NEO10_KERNEL,
             "pwn_stage",
-            null,
+           "pwn_stage_143466",
+
             true);
 
     final String id;
